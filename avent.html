@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Eastbox Advent Challenge</title>
-<meta name="description" content="24 défis, 24 jours. Inscris-toi, valide le défi du jour et suis le classement du box.">
+<meta name="description" content="24 défis, 24 jours. Inscris-toi, valide le défi du jour et suis le classement de la box.">
 <meta name="theme-color" content="#0E0829">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23190F46'/%3E%3Cpath d='M16 5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L16 19.8 10.2 22.9l1.1-6.5L6.6 11.8l6.5-.9z' fill='%23FCAA41'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
 /* ---------------------------------------------------------------------------
    EASTBOX ADVENT CHALLENGE
    Charte Eastbox : navy #190F46, orange #FD6738, cyan #38CCF5, Open Sans.
-   Parti pris : une seule ambiance, nuit de décembre sur le box — guirlande,
+   Parti pris : une seule ambiance, nuit de décembre sur la box — guirlande,
    neige, blason en filigrane, 24 portes de calendrier à ouvrir.
    --------------------------------------------------------------------------- */
 :root {
@@ -245,7 +245,18 @@ button.ghost:hover { color: var(--ink); border-color: var(--cyan); }
 .bar { height: 10px; background: rgba(12,7,37,.7); border: 1px solid var(--line); border-radius: 999px; margin-top: .9rem; position: relative; overflow: hidden; }
 .bar__fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--orange2)); border-radius: 999px; width: 0; transition: width .4s ease; }
 .bar__fill.is-won { background: linear-gradient(90deg, var(--cyan), var(--cyan-light)); }
+.bar__goal { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--sand); left: 91.666%; }
 .prog__legend { display: flex; justify-content: space-between; font-size: .74rem; color: var(--ink-3); margin-top: .35rem; }
+.prog__legend span:nth-child(2) { flex: 1; text-align: right; padding-right: 6%; color: var(--sand); }
+
+.jokers { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin-top: .75rem; }
+.jokers__lbl { font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.pip {
+  width: 12px; height: 12px; border-radius: 50%; display: block;
+  border: 1.5px solid var(--line-fort); background: transparent;
+}
+.pip--on { background: var(--sand); border-color: var(--sand); box-shadow: 0 0 8px -1px var(--sand); }
+.jokers__txt { font-size: .82rem; color: var(--ink-2); margin-left: .2rem; }
 
 /* 24 portes du calendrier */
 .grid24 { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: .45rem; margin-top: 1.15rem; }
@@ -334,7 +345,7 @@ footer .wrap { display: flex; gap: 1rem; align-items: center; justify-content: s
     <h1>Advent <span class="acc">Challenge</span></h1>
     <div class="hero__bottom">
       <p class="sub">24 défis, un par jour. Tu valides celui du jour, jamais ceux d'avant.
-        <b>Les 24 validés, et tu es récompensé.</b></p>
+        <b>24 défis, 2 jokers. Au troisième oubli, la récompense s'envole.</b></p>
       <div class="daychip" id="daychip" aria-live="polite">
         <div class="k">Jour</div>
         <div class="v num" id="daychipV">—</div>
@@ -473,8 +484,9 @@ footer .wrap { display: flex; gap: 1rem; align-items: center; justify-content: s
           <div id="pgGoal" class="badge badge--acc">24 défis</div>
         </div>
       </div>
-      <div class="bar"><div class="bar__fill" id="pgBar"></div></div>
-      <div class="prog__legend"><span>0</span><span>24 — sans faute</span></div>
+      <div class="bar"><div class="bar__fill" id="pgBar"></div><div class="bar__goal" title="Seuil de récompense : 22 défis"></div></div>
+      <div class="prog__legend"><span>0</span><span>Seuil 22</span><span>24</span></div>
+      <div class="jokers" id="pgJokers"></div>
 
       <div class="grid24" id="pgGrid"></div>
       <div class="legend">
@@ -489,7 +501,7 @@ footer .wrap { display: flex; gap: 1rem; align-items: center; justify-content: s
   <!-- CLASSEMENT -->
   <section id="boardSection"><div class="wrap">
     <header>
-      <h2>Le classement du box</h2>
+      <h2>Le classement de la box</h2>
       <p class="note" id="boardSummary">Chargement du classement…</p>
     </header>
     <div class="card">
@@ -575,8 +587,8 @@ var DEFIS = [
   { n:11, jour:"Vendredi", cat:"Core",       titre:"Hollow",
     detail:"2 minutes de hollow hold cumulées, puis 50 hollow rocks.",
     scaled:"Jambes fléchies, 30 rocks.", type:"done", note:"Nombre de séries" },
-  { n:12, jour:"Samedi",   cat:"Au box",     titre:"WOD partenaire",
-    detail:"WOD à deux au box, score commun. Celui qui vient sans partenaire s'en voit attribuer un sur place.",
+  { n:12, jour:"Samedi",   cat:"À la box",     titre:"WOD partenaire",
+    detail:"WOD à deux à la box, score commun. Celui qui vient sans partenaire s'en voit attribuer un sur place.",
     scaled:"Toutes catégories, équipes mixtes de niveau.", type:"done", note:"Nom de ton partenaire" },
   { n:13, jour:"Dimanche", cat:"Récup",      titre:"45 minutes dehors",
     detail:"45 minutes de marche à l'extérieur, sans écran. Oui, ça compte comme un défi.",
@@ -596,8 +608,8 @@ var DEFIS = [
   { n:18, jour:"Vendredi", cat:"Chrono",     titre:"21-15-9",
     detail:"21-15-9 : cal au rameur · pompes · air squats.",
     scaled:"15-12-9, pompes sur les genoux.", type:"time" },
-  { n:19, jour:"Samedi",   cat:"Au box",     titre:"Christmas WOD",
-    detail:"Le gros moment du mois. WOD en équipes au box, bonnet de Noël obligatoire. Amène quelqu'un qui n'est pas adhérent.",
+  { n:19, jour:"Samedi",   cat:"À la box",     titre:"Christmas WOD",
+    detail:"Le gros moment du mois. WOD en équipes à la box, bonnet de Noël obligatoire. Amène quelqu'un qui n'est pas adhérent.",
     scaled:"Toutes catégories.", type:"done", note:"Ton équipe" },
   { n:20, jour:"Dimanche", cat:"Récup",      titre:"Récupération active",
     detail:"15 minutes d'étirements, ou sauna, ou bain froid. Au choix.",
@@ -606,17 +618,19 @@ var DEFIS = [
     detail:"10 minutes, le plus de tours possible : 5 burpees · 10 kettlebell swings · 15 air squats.",
     scaled:"Burpees step-up, kettlebell légère.", type:"reps", unite:"tours" },
   { n:22, jour:"Mardi",    cat:"Lifestyle",  titre:"3 litres, zéro sucre",
-    detail:"3 litres d'eau sur la journée et aucun sucre ajouté. Le corps aussi se construit en dehors du box.",
+    detail:"3 litres d'eau sur la journée et aucun sucre ajouté. Le corps aussi se construit en dehors de la box.",
     scaled:"2 litres d'eau.", type:"done", note:"Tenu ? un mot" },
   { n:23, jour:"Mercredi", cat:"Benchmark",  titre:"Retest : 100 air squats",
     detail:"100 air squats for time. Même format que le 1er décembre. Compare.",
     scaled:"Même format qu'au jour 1.", type:"time" },
-  { n:24, jour:"Jeudi",    cat:"Au box",     titre:"Le Réveillon",
-    detail:"AMRAP 24 minutes collectif au box : 24 reps de chaque mouvement du mois. Session ouverte, famille bienvenue, chocolat chaud après.",
+  { n:24, jour:"Jeudi",    cat:"À la box",     titre:"Le Réveillon",
+    detail:"AMRAP 24 minutes collectif à la box : 24 reps de chaque mouvement du mois. Session ouverte, famille bienvenue, chocolat chaud après.",
     scaled:"En relais par équipes.", type:"done", note:"Avec qui ?" }
 ];
 
-var GOAL = 24;
+var GOAL = 24;      // le calendrier complet
+var JOKERS = 2;     // oublis pardonnés sur le mois
+var SEUIL = GOAL - JOKERS;  // défis à valider pour décrocher la récompense
 var MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 
 /* ===========================================================================
@@ -867,12 +881,32 @@ function renderToday() {
   var card = $("todayCard");
   var day = state.currentDay;
   var fini = day === 0 && state.serverDate && joursAvant(state.serverDate) <= 0;
-  // Hors période, on montre le jour 1 en avant-première, ou le jour 24 une fois fini.
-  var defi = day > 0 ? DEFIS[day - 1] : (fini ? DEFIS[23] : DEFIS[0]);
+  var avant = day === 0 && !fini;
+  // Avant le 1er décembre, aucun défi n'est dévoilé : la porte reste fermée.
+  var defi = day > 0 ? DEFIS[day - 1] : (fini ? DEFIS[23] : null);
   var already = day > 0 && state.myResults[String(day)];
 
   card.classList.toggle("is-locked", day === 0);
   card.classList.toggle("is-done", !!already);
+
+  var form = $("formResult");
+  var lock = $("tdLockMsg");
+
+  if (avant) {
+    var j = joursAvant(state.serverDate);
+    txt($("tdN"), "?");
+    txt($("tdT"), "Première porte le 1er décembre");
+    txt($("tdDate"), j === 1 ? "Ouverture demain" : "Ouverture dans " + j + " jours");
+    $("tdCat").hidden = true;
+    txt($("tdDetail"), "Aucun défi n'est visible avant son jour : c'est tout l'intérêt d'un calendrier de l'avent. "
+      + "Reviens mercredi matin, le défi 1 t'attendra ici.");
+    $("tdScaledWrap").hidden = true;
+    $("tdDone").hidden = true;
+    form.hidden = true;
+    $("videoCta").hidden = true;
+    lock.hidden = true;
+    return;
+  }
 
   txt($("tdN"), defi.n);
   txt($("tdT"), defi.titre);
@@ -884,18 +918,12 @@ function renderToday() {
   txt($("tdScaled"), defi.scaled || "");
   $("tdDone").hidden = !already;
 
-  var form = $("formResult");
-  var lock = $("tdLockMsg");
-
   if (day === 0) {
     form.hidden = true;
     $("videoCta").hidden = true;
     lock.hidden = false;
-    var j = joursAvant(state.serverDate);
     lock.className = "msg";
-    txt(lock, j > 0
-      ? "Le calendrier ouvre le 1er décembre. Encore " + j + (j === 1 ? " jour." : " jours.")
-      : "Le challenge est terminé. Les résultats restent consultables.");
+    txt(lock, "Le challenge est terminé. Les résultats restent consultables.");
     return;
   }
 
@@ -976,20 +1004,56 @@ function renderProg() {
   }
   txt($("pgDone"), done);
 
-  var pct = Math.min(100, Math.round((done / 24) * 1000) / 10);
+  var pct = Math.min(100, Math.round((done / GOAL) * 1000) / 10);
   var fill = $("pgBar");
   fill.style.width = pct + "%";
-  fill.classList.toggle("is-won", done >= GOAL);
+  fill.classList.toggle("is-won", done >= SEUIL);
+
+  // Un jour est « manqué » seulement une fois sa journée passée :
+  // celui du jour reste saisissable jusqu'à minuit.
+  var cur = state.currentDay;
+  var fini = state.serverDate && cur === 0 && joursAvant(state.serverDate) <= 0;
+  var ecoules = fini ? GOAL : (cur > 0 ? cur - 1 : 0);
+  var manques = 0;
+  for (var i = 1; i <= ecoules; i++) if (!state.myResults[String(i)]) manques++;
+  var jokersRestants = Math.max(0, JOKERS - manques);
 
   var goal = $("pgGoal");
   if (done >= GOAL) {
     goal.className = "badge badge--or";
+    txt(goal, "Sans faute");
+  } else if (done >= SEUIL) {
+    goal.className = "badge badge--or";
     txt(goal, "Récompense acquise");
+  } else if (manques > JOKERS) {
+    goal.className = "badge badge--warn";
+    txt(goal, "Récompense manquée");
   } else {
     goal.className = "badge badge--acc";
-    var reste = GOAL - done;
+    var reste = SEUIL - done;
     txt(goal, reste + (reste === 1 ? " défi restant" : " défis restants"));
   }
+
+  // Les jokers, sous forme de pastilles.
+  var jk = $("pgJokers");
+  jk.innerHTML = "";
+  var lbl = document.createElement("span");
+  lbl.className = "jokers__lbl";
+  txt(lbl, "Jokers");
+  jk.appendChild(lbl);
+  for (var p = 0; p < JOKERS; p++) {
+    var pip = document.createElement("i");
+    pip.className = "pip" + (p < jokersRestants ? " pip--on" : "");
+    jk.appendChild(pip);
+  }
+  var note = document.createElement("span");
+  note.className = "jokers__txt";
+  txt(note, manques > JOKERS
+    ? "Tes deux jokers sont grillés, mais le calendrier continue."
+    : jokersRestants === JOKERS ? "Deux oublis pardonnés sur le mois."
+    : jokersRestants === 1 ? "Un oubli encore pardonné."
+    : "Plus de joker : chaque jour compte désormais.");
+  jk.appendChild(note);
 
   var grid = $("pgGrid");
   grid.innerHTML = "";
@@ -1037,12 +1101,13 @@ function renderBoard() {
   });
 
   var nbGoal = 0;
-  for (var g = 0; g < rows.length; g++) if (rows[g].jours.length >= GOAL) nbGoal++;
+  for (var g = 0; g < rows.length; g++) if (rows[g].jours.length >= SEUIL) nbGoal++;
 
   var s = rows.length === 0
     ? "Personne n'est encore inscrit. Sois le premier."
     : rows.length + (rows.length === 1 ? " adhérent inscrit" : " adhérents inscrits")
-      + " · " + nbGoal + (nbGoal === 1 ? " a déjà atteint " : " ont déjà atteint ") + GOAL + " défis";
+      + " · " + (nbGoal === 0 ? "personne n'a encore décroché la récompense"
+        : nbGoal + (nbGoal === 1 ? " a déjà décroché la récompense" : " ont déjà décroché la récompense"));
   txt($("boardSummary"), s);
 
   if (rows.length === 0) {
@@ -1069,11 +1134,12 @@ function renderBoard() {
 
     var tdN = document.createElement("td");
     txt(tdN, r.prenom + " " + r.nom);
-    if (r.jours.length >= GOAL) {
+    if (r.jours.length >= SEUIL) {
       var b = document.createElement("span");
-      b.className = "badge badge--or";
+      var parfait = r.jours.length >= GOAL;
+      b.className = "badge " + (parfait ? "badge--or" : "badge--ok");
       b.style.marginLeft = ".45rem";
-      txt(b, "24/24");
+      txt(b, parfait ? "Sans faute" : "Récompensé");
       tdN.appendChild(b);
     }
     tr.appendChild(tdN);
