@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Prog Indiv">
-<meta name="build" content="20261118-2320">
+<meta name="build" content="20261203-2319">
 <meta name="robots" content="noindex, nofollow">
 <title>EASTBOX · PROG INDIV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -180,6 +180,24 @@ input:focus{border-color:var(--orange)}
 .ci-counter-btn{width:40px;height:40px;border-radius:10px;background:var(--navy-3);border:1px solid var(--line);font-size:18px;font-weight:800;color:var(--ink);display:grid;place-items:center}
 .ci-counter-btn:active{transform:scale(.94)}
 .ci-counter-val{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--ink);min-width:70px;text-align:center}
+
+/* ---------- Suivi Progrès (4 indicateurs, 2026-12-03) ---------- */
+.pr-field{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--navy);
+  border:1.5px solid var(--line);border-radius:12px;padding:14px}
+.pr-field input{width:120px;background:none;border:0;outline:none;color:var(--ink);text-align:right;
+  font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:.02em;padding:0;-moz-appearance:textfield}
+.pr-field input::-webkit-outer-spin-button,.pr-field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pr-field input::placeholder{color:var(--muted);opacity:.45}
+.pr-field i{font-style:normal;font-size:13px;font-weight:700;color:var(--muted);min-width:36px}
+.pr-recap{background:var(--navy-2);border:1px solid var(--line);border-radius:var(--r);padding:4px 14px 8px}
+.pr-row{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
+.pr-row:last-child{border-bottom:0}
+.pr-row span{flex:1;text-align:right;font-weight:700;color:var(--ink)}
+.pr-row span:first-child{text-align:left;font-weight:400;color:var(--muted);flex:0 0 52px}
+.pr-row.head span{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pr-delta{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:12px 0 2px}
+.pr-delta b{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--orange);font-weight:400}
+.pr-delta span{font-size:11px;color:var(--muted)}
 
 .ci-emoji-group{display:grid;gap:8px}
 .ci-emoji-group.cols-4{grid-template-columns:repeat(4,1fr)}
@@ -435,6 +453,7 @@ input[type=range].ci-slider-input::-moz-range-thumb{
       <button class="tab-btn" data-tab="quotidien" onclick="showTab('quotidien')">Suivi Quotidien</button>
       <button class="tab-btn" data-tab="programme" onclick="showTab('programme')">Programme d'entraînement</button>
       <button class="tab-btn" data-tab="nutrition" onclick="showTab('nutrition')">Suivi Nutrition</button>
+      <button class="tab-btn" data-tab="progres" onclick="showTab('progres')">Suivi Progrès</button>
     </div>
     <div id="tabContent"></div>
   </main>
@@ -532,22 +551,42 @@ async function start(){
   // onglet même une fois l'Apps Script redéployé, jusqu'à ce qu'elle pense à
   // se déconnecter/reconnecter. On interroge donc le serveur dans ce cas
   // précis (il refuse explicitement si elle n'est pas concernée).
-  const nutTab = document.querySelector('.tab-btn[data-tab="nutrition"]');
+  // « Suivi Progrès » suit exactement le même drapeau : c'est le prolongement
+  // du suivi nutrition, pas un onglet à part (Ron, 2026-12-03).
   const nutFlag = S.user ? S.user.nutrition : false;
-  nutTab.classList.toggle('hide', nutFlag !== true);
+  showNutritionTabs(nutFlag === true);
   if(nutFlag === undefined){
     api({ action:'indivNutritionConfig', token:S.token })
       .then(r => {
         if(r && r.ok){
           S.user.nutrition = true;
           try{ localStorage.setItem('eb_indiv', JSON.stringify({t:S.token,u:S.user})); }catch(_){}
-          nutTab.classList.remove('hide');
+          showNutritionTabs(true);
         }
       })
       .catch(() => {});
   }
+
+  // Comptes « nutrition seule » (drapeau nutritionOnly, Flora Laquia au
+  // 2026-12-03) : ni bilan quotidien ni programme d'entraînement, et on
+  // ouvre directement sur la nutrition plutôt que sur un onglet masqué.
+  // `=== true` et pas une simple vérité : sur une session ouverte avant
+  // l'ajout du drapeau il vaut `undefined`, ce qui ne doit rien masquer.
+  const only = !!(S.user && S.user.nutritionOnly === true);
+  document.querySelector('.tab-btn[data-tab="quotidien"]').classList.toggle('hide', only);
+  document.querySelector('.tab-btn[data-tab="programme"]').classList.toggle('hide', only);
+  if(only){ showTab('nutrition'); return; }
+
   await checkTodayBilan();
   showTab('quotidien');
+}
+
+/** Affiche ou masque d'un bloc les deux onglets réservés au suivi nutrition. */
+function showNutritionTabs(on){
+  ['nutrition','progres'].forEach(t => {
+    const el = document.querySelector('.tab-btn[data-tab="'+t+'"]');
+    if(el) el.classList.toggle('hide', !on);
+  });
 }
 
 /** Relit le dernier bilan envoyé aujourd'hui (s'il existe) pour pré-remplir
@@ -583,6 +622,7 @@ function showTab(name){
   if(name === 'quotidien'){ renderQuotidien(); return; }
   if(name === 'programme'){ renderProgramme(); return; }
   if(name === 'nutrition'){ renderNutrition(); return; }
+  if(name === 'progres'){ renderProgres(); return; }
 }
 
 function showToast(message, isError){
@@ -1660,6 +1700,215 @@ async function nutriSendMeal(){
   }
 }
 
+/* ===========================================================================
+   SUIVI PROGRÈS — poids, tour de taille, pas, eau (spec de Ron, 2026-12-03).
+   Réservé aux athlètes en suivi nutrition : même drapeau `nutrition` que
+   l'onglet Nutrition, côté page comme côté Apps Script.
+   Une saisie par jour, modifiable dans la journée — même logique que le
+   bilan quotidien (le serveur ajoute une ligne à chaque envoi et relit la
+   dernière du jour, l'historique n'est jamais écrasé).
+   Différence importante avec le bilan : rien ne part en WhatsApp ici, donc
+   l'envoi est un api() normal qu'on attend. Le piège du `keepalive`
+   (2026-08-27) ne concerne que les requêtes lancées juste avant de quitter
+   la page — inutile de le reproduire.
+   =========================================================================== */
+let pr = { poids:'', taille:'', pas:'', eauL:0 };
+let prLoaded = false, prIsUpdate = false, prHistory = [], prLast = null;
+
+function prEauAdd(delta){
+  pr.eauL = Math.max(0, Math.round((pr.eauL + delta) * 2) / 2);
+  const el = $('#prEauVal');
+  if(el) el.textContent = pr.eauL.toFixed(1) + ' L';
+}
+
+/** 'yyyy-mm-dd' → '03/12'. Pas de new Date() : sur iOS une date sans heure
+ *  est lue en UTC et peut reculer d'un jour à La Réunion (UTC+4). */
+function prJour(key){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+  return m ? m[3] + '/' + m[2] : '';
+}
+
+function prNum(v){
+  if(v === '' || v === null || v === undefined) return null;
+  const n = Number(String(v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+
+/** Affichage d'une valeur dans un champ : le serveur renvoie un nombre
+ *  (72.4) alors que l'athlète saisit à la virgule. Sans ça, un champ
+ *  pré-rempli afficherait un point là où elle vient de taper une virgule. */
+function prVal(v){
+  return (v === '' || v === null || v === undefined) ? '' : String(v).replace('.', ',');
+}
+
+function prFmt(v, dec){
+  const n = prNum(v);
+  if(n === null) return '—';
+  // Espace fine tous les trois chiffres : « 12 750 » se lit du premier coup
+  // d'œil, « 12750 » non. Insécable, pour ne jamais casser la colonne en deux.
+  return n.toFixed(dec || 0).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+}
+
+async function renderProgres(){
+  if(prLoaded){ drawProgres(); return; }
+  $('#tabContent').innerHTML = '<div class="spin"></div>';
+  try{
+    const res = await api({ action:'indivProgresToday', token:S.token });
+    if(res.logout) return logout('Session expirée, reconnecte-toi.');
+    if(!res.ok) throw new Error(res.error || 'Erreur serveur');
+
+    prHistory = res.history || [];
+    prLast = res.last || null;
+    prIsUpdate = !!res.found;
+    if(res.found && res.data){
+      pr = { poids:res.data.poids, taille:res.data.taille, pas:res.data.pas, eauL:Number(res.data.eauL) || 0 };
+    }else{
+      // Poids et tour de taille sont repris de la dernière saisie connue :
+      // on ne retape pas 72,4 kg tous les jours, on ajuste. Les pas et l'eau
+      // repartent de zéro, ce sont des compteurs du jour.
+      pr = { poids: prLast ? prLast.poids : '', taille: prLast ? prLast.taille : '', pas:'', eauL:0 };
+    }
+    prLoaded = true;
+    drawProgres();
+  }catch(err){
+    console.warn('Chargement suivi progrès échoué:', err);
+    const msg = String((err && err.message) || err || '');
+    const stale = /action inconnue/i.test(msg);
+    $('#tabContent').innerHTML = stale
+      ? '<div class="empty"><div class="big">🛠️</div>'
+        + '<b style="display:block;color:var(--ink);font-size:16px;margin-bottom:8px">Serveur pas encore à jour</b>'
+        + '<p>Le suivi progrès n\'est pas encore actif côté serveur. Préviens Coach Ron : l\'Apps Script doit être redéployé.</p></div>'
+      : '<div class="empty"><div class="big">⚠️</div>'
+        + '<b style="display:block;color:var(--ink);font-size:16px;margin-bottom:8px">Impossible de charger ton suivi progrès</b>'
+        + '<p>' + esc(msg || 'Erreur inconnue') + '</p>'
+        + '<p style="margin-top:10px;font-size:12px">Montre ce message à Coach Ron.</p></div>';
+  }
+}
+
+/** Petit récap des 7 derniers jours + écart de poids depuis la 1re saisie.
+ *  C'est ce qui fait de l'onglet un « suivi » et pas juste un formulaire. */
+function prRecapHtml(){
+  const lignes = prHistory.slice(-7);
+  if(!lignes.length) return '';
+
+  const avecPoids = prHistory.filter(h => prNum(h.poids) !== null);
+  let delta = '';
+  if(avecPoids.length >= 2){
+    const d = prNum(avecPoids[avecPoids.length - 1].poids) - prNum(avecPoids[0].poids);
+    const signe = d > 0 ? '+' : (d < 0 ? '−' : '');
+    delta = '<div class="pr-delta"><b>' + signe + Math.abs(d).toFixed(1).replace('.', ',') + ' kg</b>'
+          + '<span>depuis le ' + prJour(avecPoids[0].dateKey) + '</span></div>';
+  }
+
+  return '<div class="ci-section">'
+    + '<div class="ci-section-title">Tes 7 derniers jours</div>'
+    + '<div class="ci-section-desc">Une ligne par jour — la dernière saisie de chaque journée.</div>'
+    + '<div class="pr-recap">'
+    +   '<div class="pr-row head"><span>Jour</span><span>Poids</span><span>Taille</span><span>Pas</span><span>Eau</span></div>'
+    +   lignes.slice().reverse().map(h =>
+          '<div class="pr-row"><span>' + prJour(h.dateKey) + '</span>'
+          + '<span>' + prFmt(h.poids, 1) + '</span>'
+          + '<span>' + prFmt(h.taille, 1) + '</span>'
+          + '<span>' + prFmt(h.pas, 0) + '</span>'
+          + '<span>' + prFmt(h.eauL, 1) + '</span></div>').join('')
+    + '</div>'
+    + delta
+    + '</div>';
+}
+
+function drawProgres(){
+  const banner = prIsUpdate
+    ? '<div class="ci-banner">✓ Saisie déjà enregistrée aujourd\'hui · modification possible</div>'
+    : '';
+
+  // Rappel du report poids/tour de taille : sans ça l'athlète croit avoir
+  // déjà validé sa journée alors que les champs sont seulement pré-remplis.
+  const report = (!prIsUpdate && prLast)
+    ? '<div class="nu-hint" style="margin:-4px 0 12px">Poids et tour de taille repris de ta saisie du '
+      + prJour(prLast.dateKey) + ' — ajuste-les si besoin.</div>'
+    : '';
+
+  $('#tabContent').innerHTML =
+      banner
+    + '<div class="ci-section">'
+    +   '<div class="ci-section-title">Suivi progrès</div>'
+    +   '<div class="ci-section-sub">Tes repères du jour</div>'
+    +   '<div class="ci-section-desc">Quatre chiffres, une fois par jour. Pèse-toi toujours dans les mêmes conditions : le matin, à jeun, après être passée aux toilettes.</div>'
+
+    +   '<div class="ci-card"><div class="ci-label">⚖️ Poids</div>'
+    +     '<div class="pr-field">'
+    +       '<input type="text" inputmode="decimal" id="prPoids" placeholder="0,0" value="'+esc(prVal(pr.poids))+'" oninput="pr.poids=this.value">'
+    +       '<i>kg</i></div></div>'
+
+    +   '<div class="ci-card"><div class="ci-label">📏 Tour de taille <span class="ci-opt">(au niveau du nombril)</span></div>'
+    +     '<div class="pr-field">'
+    +       '<input type="text" inputmode="decimal" id="prTaille" placeholder="0,0" value="'+esc(prVal(pr.taille))+'" oninput="pr.taille=this.value">'
+    +       '<i>cm</i></div></div>'
+
+    +   report
+
+    +   '<div class="ci-card"><div class="ci-label">👟 Nombre de pas <span class="ci-opt">(relevé de ta montre ou de ton téléphone)</span></div>'
+    +     '<div class="pr-field">'
+    +       '<input type="text" inputmode="numeric" id="prPas" placeholder="0" value="'+esc(prVal(pr.pas))+'" oninput="pr.pas=this.value">'
+    +       '<i>pas</i></div></div>'
+
+    +   '<div class="ci-card"><div class="ci-label">💧 Eau bue aujourd\'hui <span class="ci-opt">(chaque goutte = ~0,5L)</span></div>'
+    +     '<div class="ci-hydra">'
+    +       '<button type="button" class="ci-hydra-btn" onclick="prEauAdd(-0.5)">−</button>'
+    +       '<span class="ci-hydra-val" id="prEauVal">'+pr.eauL.toFixed(1)+' L</span>'
+    +       '<button type="button" class="ci-hydra-btn on" onclick="prEauAdd(0.5)">+ 0,5L</button>'
+    +     '</div></div>'
+
+    +   '<button type="button" class="ci-submit" id="prSubmit" onclick="sendProgres()">💾 '
+    +     (prIsUpdate ? 'Modifier ma saisie' : 'Enregistrer ma saisie') + '</button>'
+    + '</div>'
+    + prRecapHtml();
+}
+
+/** Bornes volontairement larges : elles n'existent que pour attraper la
+ *  faute de frappe (724 kg, 7,2 kg), pas pour juger une valeur. */
+const PR_BORNES = {
+  poids:  { min:25, max:300,    label:'Le poids', unite:'kg' },
+  taille: { min:30, max:250,    label:'Le tour de taille', unite:'cm' },
+  pas:    { min:0,  max:120000, label:'Le nombre de pas', unite:'pas' }
+};
+
+async function sendProgres(){
+  for(const k in PR_BORNES){
+    const b = PR_BORNES[k], v = pr[k];
+    if(v === '' || v === null || v === undefined) continue;
+    const n = prNum(v);
+    if(n === null || n < b.min || n > b.max){
+      showToast(b.label + ' doit être compris entre ' + b.min + ' et ' + b.max + ' ' + b.unite, true);
+      return;
+    }
+  }
+  if(prNum(pr.poids) === null && prNum(pr.taille) === null && prNum(pr.pas) === null && !pr.eauL){
+    showToast('Remplis au moins un indicateur', true);
+    return;
+  }
+
+  const btn = $('#prSubmit');
+  if(btn){ btn.disabled = true; btn.textContent = 'Enregistrement…'; }
+  try{
+    const res = await api({
+      action:'indivProgresSubmit', token:S.token,
+      poids:pr.poids, taille:pr.taille, pas:pr.pas, eauL:pr.eauL
+    });
+    if(res.logout) return logout('Session expirée, reconnecte-toi.');
+    if(!res.ok) throw new Error(res.error || 'Erreur serveur');
+    showToast('Suivi enregistré ✓');
+    // On relit depuis le serveur plutôt que de rafraîchir l'affichage à la
+    // main : le récap et le bandeau « déjà enregistré » repartent ainsi de
+    // ce qui est réellement écrit dans le Sheet.
+    prLoaded = false;
+    renderProgres();
+  }catch(err){
+    showToast(String((err && err.message) || 'Envoi impossible'), true);
+    if(btn){ btn.disabled = false; btn.textContent = '💾 ' + (prIsUpdate ? 'Modifier ma saisie' : 'Enregistrer ma saisie'); }
+  }
+}
+
 function esc(s){
   return String(s == null ? '' : s)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -1689,6 +1938,11 @@ function recheckOnReturn(){
     // sa séance depuis un autre appareil, ou Ron avoir déposé un nouveau
     // plan pendant que l'onglet était ouvert.
     loadPlan();
+  } else if(S.tab === 'progres'){
+    // Même raison : la saisie du jour a pu être faite depuis un autre
+    // appareil. On force la relecture plutôt que de garder l'état en mémoire.
+    prLoaded = false;
+    renderProgres();
   } else if(S.tab === 'nutrition'){
     // Idem : recharge les repas du jour depuis le serveur pour repartir sur
     // des chiffres certains (le cumul local ajouté à l'enregistrement n'est
@@ -1712,7 +1966,7 @@ window.addEventListener('pageshow', recheckOnReturn);
    <meta name="build"> y est placé exprès, pour ne pas retélécharger les
    270 Ko de la page à chaque ouverture) et on recharge si la version diffère.
    =========================================================================== */
-const BUILD = '20261118-2320';
+const BUILD = '20261203-2319';
 
 async function checkVersion(){
   try{
