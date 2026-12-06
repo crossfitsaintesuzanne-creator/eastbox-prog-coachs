@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Prog Indiv">
-<meta name="build" content="20261203-2319">
+<meta name="build" content="20261204-0908">
 <meta name="robots" content="noindex, nofollow">
 <title>EASTBOX · PROG INDIV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -567,15 +567,14 @@ async function start(){
       .catch(() => {});
   }
 
-  // Comptes « nutrition seule » (drapeau nutritionOnly, Flora Laquia au
-  // 2026-12-03) : ni bilan quotidien ni programme d'entraînement, et on
-  // ouvre directement sur la nutrition plutôt que sur un onglet masqué.
+  // Athlètes sans programme d'entraînement individuel (drapeau noPlan,
+  // Flora Laquia) : l'onglet « Programme d'entraînement » est retiré de la
+  // barre plutôt que d'ouvrir sur un écran vide. Tout le reste est normal —
+  // bilan quotidien compris, ouvert par Ron le 2026-12-04.
   // `=== true` et pas une simple vérité : sur une session ouverte avant
   // l'ajout du drapeau il vaut `undefined`, ce qui ne doit rien masquer.
-  const only = !!(S.user && S.user.nutritionOnly === true);
-  document.querySelector('.tab-btn[data-tab="quotidien"]').classList.toggle('hide', only);
-  document.querySelector('.tab-btn[data-tab="programme"]').classList.toggle('hide', only);
-  if(only){ showTab('nutrition'); return; }
+  const sansPlan = !!(S.user && S.user.noPlan === true);
+  document.querySelector('.tab-btn[data-tab="programme"]').classList.toggle('hide', sansPlan);
 
   await checkTodayBilan();
   showTab('quotidien');
@@ -1966,7 +1965,7 @@ window.addEventListener('pageshow', recheckOnReturn);
    <meta name="build"> y est placé exprès, pour ne pas retélécharger les
    270 Ko de la page à chaque ouverture) et on recharge si la version diffère.
    =========================================================================== */
-const BUILD = '20261203-2319';
+const BUILD = '20261204-0908';
 
 async function checkVersion(){
   try{
