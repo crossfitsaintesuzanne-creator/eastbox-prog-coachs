@@ -186,12 +186,12 @@ section > .wrap > header { margin-bottom: .85rem; }
 form { display: contents; }
 .field { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
 .field label { font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
-input[type="text"], input[type="number"], input[type="password"] {
+input[type="text"], input[type="number"], input[type="password"], select {
   font: inherit; color: var(--ink); background: rgba(12,7,37,.65);
   border: 1px solid var(--line-fort); border-radius: 8px; padding: .6rem .7rem; width: 100%;
 }
 input::placeholder { color: var(--ink-3); }
-input:focus-visible, button:focus-visible, summary:focus-visible, .j:focus-visible {
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, .j:focus-visible {
   outline: 2px solid var(--orange2); outline-offset: 2px;
 }
 .row { display: flex; gap: .7rem; flex-wrap: wrap; }
@@ -594,26 +594,38 @@ var DEFIS = [
     detail:"Plus de 10 000 pas sur la journée, ou 45 minutes de marche d'un bloc. Oui, ça compte comme un défi.",
     scaled:"", type:"done", note:"Nombre de pas ou durée" },
   { n:14, jour:"Lundi",    cat:"AMRAP",      titre:"AMRAP 14 minutes",
-    detail:"14 minutes, le plus de tours possible : 14 cal au rameur · 14 wall balls (9/6 kg).",
-    scaled:"Wall ball 6/4 kg, 10 reps par mouvement.", type:"reps", unite:"tours" },
+    detail:"14 minutes, le plus de reps possible : 14 cal au rameur · 14 wall balls (9/6 kg). Compte 1 rep par calorie et 1 par wall ball, et note ton total.",
+    scaled:"Wall ball 6/4 kg, même format.",
+    champs:[{ label:"Reps au total", type:"num", suffixe:"reps", placeholder:"180" },
+            { label:"Catégorie", type:"choix", options:["RX","Scaled"] }] },
   { n:15, jour:"Mardi",    cat:"Corde",      titre:"150 double-unders",
     detail:"150 double-unders, for time. Les ratés ne comptent pas.",
-    scaled:"300 single-unders.", type:"time" },
-  { n:16, jour:"Mercredi", cat:"Gymnastique",titre:"Handstand 2 minutes",
-    detail:"2 minutes de handstand hold cumulées, contre le mur.",
-    scaled:"3 minutes de gainage bras tendus, ou position du dauphin.", type:"done", note:"Nombre de séries" },
+    scaled:"300 single-unders.",
+    champs:[{ label:"Ton chrono (mm:ss)", type:"time", placeholder:"4:32" },
+            { label:"Catégorie", type:"choix", options:["RX","Scaled"] }] },
+  { n:16, jour:"Mercredi", cat:"Gymnastique",titre:"Wall facing handstand hold",
+    detail:"Max time en wall facing handstand hold, face au mur, mains à 25 cm du mur. Une seule tentative. Note ton temps et la distance réelle de tes mains.",
+    scaled:"Mains plus loin du mur : au-delà de 25 cm, autant que nécessaire.",
+    champs:[{ label:"Ton temps (mm:ss)", type:"time", placeholder:"1:10" },
+            { label:"Mains à (cm du mur)", type:"num", suffixe:"cm", placeholder:"25" }] },
   { n:17, jour:"Jeudi",    cat:"Grip",       titre:"Farmer carry",
     detail:"17 allers de 50 m en farmer carry, soit 850 m chargés. Pose la charge autant que nécessaire.",
     scaled:"Charge légère, distance réduite à 500 m.", type:"done", note:"Charge utilisée" },
   { n:18, jour:"Vendredi", cat:"Chrono",     titre:"21-15-9",
-    detail:"21-15-9 : cal au rameur · pompes · air squats.",
-    scaled:"15-12-9, pompes sur les genoux.", type:"time" },
-  { n:19, jour:"Samedi",   cat:"À la box",     titre:"Christmas WOD",
-    detail:"Le gros moment du mois. WOD en équipes à la box, bonnet de Noël obligatoire. Amène quelqu'un qui n'est pas adhérent.",
-    scaled:"Toutes catégories.", type:"done", note:"Ton équipe" },
-  { n:20, jour:"Dimanche", cat:"Récup",      titre:"Récupération active",
-    detail:"15 minutes d'étirements, ou sauna, ou bain froid. Au choix.",
-    scaled:"", type:"done", note:"Ce que tu as fait" },
+    detail:"21-15-9 : cal à l'echo bike · pompes · air squats.",
+    scaled:"15-12-9, pompes sur les genoux.",
+    champs:[{ label:"Ton chrono (mm:ss)", type:"time", placeholder:"8:45" },
+            { label:"Catégorie", type:"choix", options:["RX","Scaled"] }] },
+  { n:19, jour:"Samedi",   cat:"Tabata",     titre:"Tabata push-up shoulder taps",
+    detail:"Tabata : 8 rounds de 20 secondes d'effort, 10 secondes de repos. Une rep = 1 push-up, puis 1 shoulder tap à droite et 1 à gauche. Compte tes push-ups.",
+    scaled:"Sur les genoux, ou mains surélevées sur une box.",
+    champs:[{ label:"Push-ups au total", type:"num", suffixe:"push-ups", placeholder:"64" },
+            { label:"Détail par série", type:"texte", placeholder:"10-9-8-8-7-7-6-5" }] },
+  { n:20, jour:"Dimanche", cat:"Récup",      titre:"10 000 pas + hydratation",
+    detail:"Plus de 10 000 pas sur la journée, ou 45 minutes de marche d'un bloc. Et bois ton poids de corps × 35 ml d'eau : 70 kg = 2,45 L. Note ce que tu as bu face à ton objectif.",
+    scaled:"",
+    champs:[{ label:"Pas ou durée", type:"texte", placeholder:"12 400 pas" },
+            { label:"Eau bue / visée", type:"texte", placeholder:"2,6 L sur 2,45 L" }] },
   { n:21, jour:"Lundi",    cat:"AMRAP",      titre:"AMRAP 10 minutes",
     detail:"10 minutes, le plus de tours possible : 5 burpees · 10 kettlebell swings · 15 air squats.",
     scaled:"Burpees step-up, kettlebell légère.", type:"reps", unite:"tours" },
@@ -936,58 +948,105 @@ function renderToday() {
   $("rsMsg").className = "msg";
 }
 
+/* Certains défis demandent deux informations : un chrono ET la catégorie, un
+   total ET le détail par série. On les décrit dans `champs`, et les valeurs sont
+   recollées en une seule chaîne « a — b » : le Sheet garde une colonne unique,
+   le backend n'a pas à bouger. Les défis sans `champs` gardent leur champ unique. */
+var SEP = " — ";
+
+/** Les champs de saisie d'un défi : ceux qu'il déclare, sinon celui de son type. */
+function champsDe(defi) {
+  if (defi.champs && defi.champs.length) return defi.champs;
+  if (defi.type === "time") return [{ label: "Ton chrono (mm:ss)", type: "time", placeholder: "4:32" }];
+  if (defi.type === "reps") return [{ label: "Ton score (" + (defi.unite || "reps") + ")", type: "num", placeholder: "12" }];
+  return [{ label: defi.note || "Un mot sur ta séance (optionnel)", type: "texte", placeholder: "—", facultatif: true }];
+}
+
 function buildInputs(defi, valeur) {
   var box = $("tdInputs");
   box.innerHTML = "";
-  var f = document.createElement("div");
-  f.className = "field";
-  f.style.flex = "1 1 220px";
+  var champs = champsDe(defi);
+  // Un résultat déjà saisi est redécoupé dans l'ordre des champs.
+  var deja = String(valeur || "").split(SEP);
 
-  var label = document.createElement("label");
-  label.setAttribute("for", "rsVal");
-  var input = document.createElement("input");
-  input.id = "rsVal";
-  input.type = "text";
-  input.maxLength = 60;
-  input.value = valeur || "";
+  for (var i = 0; i < champs.length; i++) {
+    var c = champs[i];
+    var id = "rsVal" + i;
 
-  if (defi.type === "time") {
-    txt(label, "Ton chrono (mm:ss)");
-    input.placeholder = "4:32";
-    input.inputMode = "numeric";
-    input.required = true;
-  } else if (defi.type === "reps") {
-    txt(label, "Ton score (" + (defi.unite || "reps") + ")");
-    input.placeholder = "12";
-    input.inputMode = "numeric";
-    input.required = true;
-  } else {
-    txt(label, defi.note || "Un mot sur ta séance (optionnel)");
-    input.placeholder = "—";
-    input.required = false;
+    var f = document.createElement("div");
+    f.className = "field";
+    if (champs.length === 1) f.style.flex = "1 1 220px";
+
+    var label = document.createElement("label");
+    label.setAttribute("for", id);
+    txt(label, c.label);
+
+    var ctrl;
+    if (c.type === "choix") {
+      ctrl = document.createElement("select");
+      var vide = document.createElement("option");
+      vide.value = "";
+      txt(vide, "—");
+      ctrl.appendChild(vide);
+      for (var o = 0; o < c.options.length; o++) {
+        var opt = document.createElement("option");
+        opt.value = c.options[o];
+        txt(opt, c.options[o]);
+        ctrl.appendChild(opt);
+      }
+    } else {
+      ctrl = document.createElement("input");
+      ctrl.type = "text";
+      // Le backend tronque le résultat à 60 caractères, séparateur compris.
+      ctrl.maxLength = champs.length > 1 ? 24 : 40;
+      ctrl.placeholder = c.placeholder || "";
+      if (c.type === "time" || c.type === "num") ctrl.inputMode = "numeric";
+      ctrl.required = !c.facultatif;
+    }
+    ctrl.id = id;
+    if (deja[i]) ctrl.value = deja[i];
+
+    f.appendChild(label);
+    f.appendChild(ctrl);
+    box.appendChild(f);
   }
-
-  f.appendChild(label);
-  f.appendChild(input);
-  box.appendChild(f);
 }
 
-/** Valide et met en forme la saisie selon le type du défi. */
+/** Valide chaque champ du défi et recolle le tout en une seule chaîne. */
 function lireSaisie(defi) {
-  var input = $("rsVal");
-  var brut = input ? input.value.trim() : "";
+  var champs = champsDe(defi);
+  var sorties = [];
 
-  if (defi.type === "time") {
-    var c = normChrono(brut);
-    if (!c) return { erreur: "Entre ton chrono au format mm:ss, par exemple 4:32." };
-    return { valeur: c };
+  for (var i = 0; i < champs.length; i++) {
+    var c = champs[i];
+    var el = $("rsVal" + i);
+    var brut = el ? String(el.value).trim() : "";
+    var prefixe = champs.length > 1 ? "« " + c.label + " » : " : "";
+
+    if (c.type === "time") {
+      var chrono = normChrono(brut);
+      if (!chrono) return { erreur: prefixe + "entre un temps au format mm:ss, par exemple 4:32." };
+      sorties.push(chrono);
+
+    } else if (c.type === "num") {
+      var n = parseInt(brut.replace(/[\s.]/g, ""), 10);
+      if (!isFinite(n) || n < 0 || n > 99999) return { erreur: prefixe + "entre un nombre." };
+      sorties.push(String(n) + (c.suffixe ? " " + c.suffixe : ""));
+
+    } else if (c.type === "choix") {
+      if (!brut) return { erreur: prefixe + "fais ton choix." };
+      sorties.push(brut);
+
+    } else {
+      if (!brut && !c.facultatif) return { erreur: prefixe + "il manque cette information." };
+      // Le séparateur est réservé au recollage : on ne le laisse pas passer.
+      sorties.push(brut.split(SEP).join(" / "));
+    }
   }
-  if (defi.type === "reps") {
-    var n = parseInt(brut.replace(/\s/g, ""), 10);
-    if (!isFinite(n) || n < 0 || n > 99999) return { erreur: "Entre un nombre de " + (defi.unite || "reps") + "." };
-    return { valeur: String(n) };
-  }
-  return { valeur: brut || "Validé" };
+
+  var joint = [];
+  for (var k = 0; k < sorties.length; k++) if (sorties[k] !== "") joint.push(sorties[k]);
+  return { valeur: joint.join(SEP) || "Validé" };
 }
 
 /* ===========================================================================
