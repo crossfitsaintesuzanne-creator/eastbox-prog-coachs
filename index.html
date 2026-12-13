@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="20261118-2320">
+<meta name="build" content="20261213-1947">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14233c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -767,6 +767,36 @@ async function renderCycles(){
   slot.innerHTML = familles.map((f, i) => carteCycle(f, i)).join('');
 }
 
+/* L'accueil ne montre que LE BUT du cycle / de la routine en cours (Ron,
+   2026-12-13 : « être concis et mettre uniquement le but »). Avant, la carte
+   déroulait toute la description — format, charges, historique, ce qu'elle
+   remplace — soit trois pavés sur un écran dont le rôle est de montrer la
+   séance du jour. Le texte complet reste sur « Cycles passés » et « Routines
+   passées », qui affichent desc.join(' ').
+
+   Convention des fichiers d'entrée : LA PREMIÈRE LIGNE de la description
+   énonce le but, les lignes suivantes donnent le détail. C'est écrit dans le
+   « Comment remplir » de Cycle_Crossfit.md et Routine_Crossfit.md. */
+const BUT_MAX = 220;
+
+function butCourt(desc){
+  const t = (desc && desc[0] ? desc[0] : '').replace(/\s+/g, ' ').trim();
+  if(t.length <= BUT_MAX) return t;
+  // Filet pour une première ligne trop longue (ancienne entrée, ou convention
+  // oubliée) : on coupe à la fin de phrase la plus proche, sinon au dernier mot.
+  const court = t.slice(0, BUT_MAX);
+  const fin = Math.max(court.lastIndexOf('. '), court.lastIndexOf(' : '));
+  return equilibrerGras(fin > BUT_MAX / 2
+    ? court.slice(0, fin + 1)
+    : court.slice(0, court.lastIndexOf(' ')) + '…');
+}
+
+/** Une coupe peut laisser un `**` orphelin : le gras fuirait alors sur tout le
+ *  reste de la carte. On retire le marqueur en trop. */
+function equilibrerGras(s){
+  return (s.match(/\*\*/g) || []).length % 2 ? s.replace(/\*\*(?=[^*]*$)/, '') : s;
+}
+
 function carteCycle(f, i){
   const enCours = f.cycles.filter(c => c.statut === 'en cours');
   const aVenir  = f.cycles.filter(c => c.statut === 'à venir');
@@ -781,7 +811,8 @@ function carteCycle(f, i){
          + '<span class="cyc-badge">En cours</span>'
          + (c.dates ? '<span class="cyc-dates">' + esc(c.dates) + '</span>' : '')
          + '</div>';
-      if(c.desc.length) h += '<div class="cyc-desc">' + inline(c.desc.join(' ')) + '</div>';
+      const but = butCourt(c.desc);
+      if(but) h += '<div class="cyc-desc">' + inline(but) + '</div>';
     });
   } else {
     h += '<div class="cyc-vide">Aucun cycle en cours.</div>';
@@ -911,7 +942,8 @@ async function renderRoutines(){
     enCours.forEach(r => {
       h += '<div class="cyc-now"><span class="cyc-nom">' + esc(r.libelle) + '</span>'
          + '<span class="cyc-badge">En cours</span></div>';
-      if(r.desc.length) h += '<div class="cyc-desc">' + inline(r.desc.join(' ')) + '</div>';
+      const but = butCourt(r.desc);
+      if(but) h += '<div class="cyc-desc">' + inline(but) + '</div>';
     });
   } else {
     // Cas réel aujourd'hui : le fichier s'arrête en avril alors qu'on est en
@@ -2038,7 +2070,7 @@ function fmtDate(ms){
    si elle a changé. On ne demande que les 2 premiers Ko du fichier (le meta
    "build" est en tête de <head>) : inutile de retélécharger toute la page.
    =========================================================================== */
-const BUILD = '20261118-2320';
+const BUILD = '20261213-1947';
 
 async function checkVersion(){
   try{
