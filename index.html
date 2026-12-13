@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="20261213-1947">
+<meta name="build" content="20261213-2014">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14233c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -699,22 +699,43 @@ const MOIS_FR = ['janvier','février','mars','avril','mai','juin',
 /** Comparaison des mois sans accents ni casse : Ron saisit ces lignes à la
  *  main et écrit aussi bien « Août » que « aout » ou « fevrier ». Refuser une
  *  routine pour un accent manquant serait absurde. */
+function sansAccent(t){
+  return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+/* Les statuts admis dans une ligne de titre, vus sans accent -> forme écrite.
+   Sert à reconnaître un statut d'un nom de routine sur la même ligne. */
+const STATUTS_ROUTINE = { 'a venir': 'à venir', 'en cours': 'en cours', 'passe': 'passé' };
+
 function moisIndex(nom){
-  const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return MOIS_FR.map(norm).indexOf(norm(nom));
+  return MOIS_FR.map(sansAccent).indexOf(sansAccent(nom));
 }
 
 function parseRoutines(md){
   const texte = (md || '').replace(/```[\s\S]*?```/g, '');
   const out = [];
   texte.split(/\r?\n/).forEach(l => {
-    const m = l.match(/^###\s+([A-Za-zÀ-ÿ]+)\s+(\d{4})\s*(?:·\s*(.+?))?\s*$/);
+    const m = l.match(/^###\s+([A-Za-zÀ-ÿ]+)\s+(\d{4})\s*(?:·\s*(.+))?\s*$/);
     if(m){
       const idx = moisIndex(m[1]);
       if(idx < 0) return;                       // mois non reconnu : ligne ignorée
+      // Après le mois, un ou deux champs séparés par « · », dans n'importe quel
+      // ordre : le NOM de la routine (ISOMÉTRIE, HOLLOW…) et un statut forcé.
+      // On les distingue par le contenu, pas par la position — sinon
+      // « Décembre 2026 · ISOMÉTRIE » serait lu comme un statut inconnu et la
+      // routine du mois ne serait plus jamais « en cours » (Ron, 2026-12-13 :
+      // « sur le Routine, il manque le titre de la routine en cours »).
+      let nom = '', statutForce = '';
+      (m[3] || '').split('·').forEach(ch => {
+        const v = ch.trim();
+        if(!v) return;
+        const st = STATUTS_ROUTINE[sansAccent(v)];
+        if(st) statutForce = st; else nom = v;
+      });
       out.push({ mois: m[1], annee: +m[2], rang: +m[2] * 12 + idx,
-                 libelle: m[1] + ' ' + m[2],
-                 statutForce: (m[3] || '').toLowerCase().trim(),
+                 libelle: m[1] + ' ' + m[2], nom: nom,
+                 titre: nom ? nom + ' · ' + m[1] + ' ' + m[2] : m[1] + ' ' + m[2],
+                 statutForce: statutForce,
                  desc: [], mouvements: [], dansMouvements: false });
       return;
     }
@@ -940,7 +961,11 @@ async function renderRoutines(){
   let h = '<div class="cyc">';
   if(enCours.length){
     enCours.forEach(r => {
-      h += '<div class="cyc-now"><span class="cyc-nom">' + esc(r.libelle) + '</span>'
+      // Le nom de la routine en gros, le mois à côté — même hiérarchie qu'une
+      // carte de cycle. Sans nom dans le titre du .md, le mois reprend sa place.
+      h += '<div class="cyc-now"><span class="cyc-nom">'
+         + esc(r.nom || r.libelle) + '</span>'
+         + (r.nom ? '<span class="cyc-duree">' + esc(r.libelle) + '</span>' : '')
          + '<span class="cyc-badge">En cours</span></div>';
       const but = butCourt(r.desc);
       if(but) h += '<div class="cyc-desc">' + inline(but) + '</div>';
@@ -951,7 +976,7 @@ async function renderRoutines(){
     h += '<div class="cyc-vide">Aucune routine pour le mois en cours.</div>';
   }
   if(aVenir.length){
-    h += '<div class="cyc-suite">Ensuite : <b>' + esc(aVenir[0].libelle) + '</b></div>';
+    h += '<div class="cyc-suite">Ensuite : <b>' + esc(aVenir[0].titre) + '</b></div>';
   }
   if(passees.length){
     h += '<button type="button" class="cyc-tile cyc-tile-acces" onclick="screenRoutines()">'
@@ -983,7 +1008,8 @@ async function screenRoutines(interne){
             return '<button type="button" class="cyc-tile' + st
                  + (_routineDetail === r.rang ? ' on' : '') + '"'
                  + ' onclick="ouvrirRoutine(' + r.rang + ')">'
-                 + '<div class="cyc-tile-nom">' + esc(r.libelle) + '</div>'
+                 + '<div class="cyc-tile-nom">' + esc(r.nom || r.libelle) + '</div>'
+                 + (r.nom ? '<div class="cyc-tile-duree">' + esc(r.libelle) + '</div>' : '')
                  + (r.statut === 'en cours' ? '<div class="cyc-tile-st vert">En cours</div>' : '')
                  + (r.statut === 'à venir'  ? '<div class="cyc-tile-st sable">À venir</div>' : '')
                  + '</button>';
@@ -991,7 +1017,7 @@ async function screenRoutines(interne){
         + '</div>';
   const choisi = routines.find(r => r.rang === _routineDetail);
   if(choisi){
-    h += '<div class="cyc-detail"><b>' + esc(choisi.libelle) + '</b>'
+    h += '<div class="cyc-detail"><b>' + esc(choisi.titre) + '</b>'
        + (choisi.desc.length ? '<br>' + inline(choisi.desc.join(' '))
                              : '<br><i>Description à compléter.</i>');
     if(choisi.mouvements.length){
@@ -2070,7 +2096,7 @@ function fmtDate(ms){
    si elle a changé. On ne demande que les 2 premiers Ko du fichier (le meta
    "build" est en tête de <head>) : inutile de retélécharger toute la page.
    =========================================================================== */
-const BUILD = '20261213-1947';
+const BUILD = '20261213-2014';
 
 async function checkVersion(){
   try{
